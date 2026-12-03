@@ -71,3 +71,5 @@ signing.properties
 .gradle_build/
 .claude/
 *.log
+*.keystore.bak*
+keystore.properties.bak*
