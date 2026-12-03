@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SIM Switcher"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <TextView
+        android:id="@+id/txt_current_mode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Mode: -"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <Button
+        android:id="@+id/btn_personal"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:text="Personnel"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/btn_dual"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:text="Dual"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/btn_professional"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:text="Pro"
+        android:layout_marginBottom="16dp" />
+
+    <Button
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:text="Accessibility Settings"
+        android:id="@+id/btn_settings" />
+
+    <TextView
+        android:id="@+id/txt_version"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="v1.1.0"
+        android:textSize="10sp"
+        android:gravity="center"
+        android:layout_marginTop="16dp" />
+
+</LinearLayout>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:padding="8dp">
+
+    <!-- État actuel (cliquable : ouvre l'app) -->
+    <TextView
+        android:id="@+id/txt_current_mode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SIM Switcher"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/edf_blue"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:paddingBottom="5dp" />
+
+    <!-- Boutons horizontaux -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_personal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:text="Perso"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/text_white"
+            android:background="@drawable/btn_widget_active"
+            android:padding="2dp" />
+
+        <Button
+            android:id="@+id/btn_dual"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:text="Dual"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/gray_text"
+            android:background="@drawable/btn_widget_inactive"
+            android:padding="2dp" />
+
+        <Button
+            android:id="@+id/btn_professional"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:text="Pro"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/gray_text"
+            android:background="@drawable/btn_widget_inactive"
+            android:padding="2dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

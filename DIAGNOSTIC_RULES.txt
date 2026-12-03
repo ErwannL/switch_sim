@@ -1,0 +1,158 @@
+═══════════════════════════════════════════════════════════════════
+  SIM Switcher Installation Diagnostic Rules
+  Complete Framework for Troubleshooting
+═══════════════════════════════════════════════════════════════════
+
+This document contains ALL KNOWN ISSUES and their solutions.
+READ THIS before trying to install or troubleshoot.
+
+═══════════════════════════════════════════════════════════════════
+ISSUE #1: Generic "Application non installée" Error
+═══════════════════════════════════════════════════════════════════
+
+SYMPTOM:
+- Installation fails with message: "Application non installée"
+- No additional error details
+- Happens on first install attempt
+
+POSSIBLE CAUSES:
+1. APK corrupted during Discord/WhatsApp transfer
+2. PackageName blocked by system security
+3. Invalid APK signature
+4. Manifest has errors
+5. Phone storage full
+6. Android version too old (< 8.0)
+
+SOLUTIONS (try in order):
+Step 1: Verify APK is not corrupted
+  → Run analyse_apk.ps1 on the ZIP extract
+  → Check "APK signature is VALID"
+
+Step 2: Free up phone storage
+  → Delete old apps or files
+  → Android requires ~100MB free space for new app
+
+Step 3: Check Android version
+  → Settings > About Phone > Android version
+  → Must be at least Android 8.0 (API 26)
+  → v1.7 compiled for Android 14, works down to Android 8.0
+
+Step 4: Disable Play Protect temporarily
+  → Google Play Store > Profile > Play Protect > Turn off
+  → Try installing again
+  → Turn back on after
+
+Step 5: Remove old version
+  → If ANY old version of SIM Switcher installed
+  → Settings > Apps > SIM Switcher > Uninstall
+  → Then try v1.7 fresh
+
+═══════════════════════════════════════════════════════════════════
+ISSUE #2: "com.test.simswitch package semble ne pas etre valide"
+═══════════════════════════════════════════════════════════════════
+
+SYMPTOM:
+- Error message specifically mentions "com.test.simswitch"
+- System recognizes the packageName but refuses it
+- Happens with this specific build
+
+POSSIBLE CAUSES:
+1. APK signature invalid or corrupted
+2. Classes in wrong Java package path
+3. Missing or invalid AndroidManifest.xml
+4. Minification errors (if R8 enabled)
+5. Resource incompatibility
+
+SOLUTIONS:
+Step 1: Run diagnostic script
+  → powershell analyse_apk.ps1
+  → Check if signature is VALID
+  → If invalid, entire APK is corrupted
+
+Step 2: If signature says INVALID:
+  → APK is corrupted
+  → Try downloading fresh version
+  → Make sure you extracted from ZIP (not copied)
+  → Transfer via Telegram or Google Drive (better than Discord)
+
+Step 3: Check Android version
+  → This version requires Android 8.0 minimum
+  → Check your phone's Android version
+
+Step 4: Try factory reset (last resort)
+  → Back up your data first!
+  → Settings > System > Reset > Factory Reset
+  → This clears all security restrictions
+
+═══════════════════════════════════════════════════════════════════
+ISSUE #3: Package was blocked before (com.edf.simswitcher)
+═══════════════════════════════════════════════════════════════════
+
+BACKGROUND:
+- Earlier versions (v1.1-v1.5) used packageName: com.edf.simswitcher
+- These CONSISTENTLY failed with "application non installée"
+- v1.6+ changed to: com.test.simswitch
+- This suggests packageName itself was being blocked
+
+SOLUTION:
+- v1.7 uses com.test.simswitch
+- If this version works, packagName was the issue
+- If this version also fails, issue is system-level security
+
+═══════════════════════════════════════════════════════════════════
+TECHNICAL DETAILS FOR REFERENCE
+═══════════════════════════════════════════════════════════════════
+
+Build Configuration:
+- Package: com.test.simswitch
+- Version: 1.7.0 (versionCode: 8)
+- Target SDK: 34 (Android 14)
+- Min SDK: 26 (Android 8.0)
+- Compilation: Debug build, no minification
+- Signature: SHA256withRSA, 2048-bit
+- Keystore: edf.keystore (EDF certificate, self-signed)
+
+Required Permissions:
+- None (this diagnostic version requires no special permissions)
+
+Android Manifest:
+- MainActivity (exported=true) - launcher activity
+- No services, receivers, or widgets in this version
+- No telephony or system permissions
+
+Known Gradle Issues (FIXED):
+✓ gradle-wrapper.jar missing → Downloaded
+✓ CLASSPATH not defined in gradlew.bat → Added
+✓ Java 21 incompatible with Android 34 → Using Java 17
+✓ Package mismatch (gradle vs source code) → Fixed by renaming
+
+═══════════════════════════════════════════════════════════════════
+VERSIONING HISTORY
+═══════════════════════════════════════════════════════════════════
+
+v1.1 - Initial build, com.edf.simswitcher, complex features
+v1.2 - Simplified manifest, removed resources
+v1.3 - Reduced dependencies, minimal manifest
+v1.4 - Ultra-minimal layout (no XML files)
+v1.5 - Diagnostic version with com.test.simswitch (but build failed)
+v1.6 - First successful com.test.simswitch build
+v1.7 - Current: Added diagnostic package with analyse_apk script
+
+═══════════════════════════════════════════════════════════════════
+IF ALL ELSE FAILS
+═══════════════════════════════════════════════════════════════════
+
+1. Collect diagnostic report from analyse_apk.ps1
+2. Check exact error message on phone screen
+3. Note Android version and phone model
+4. Take screenshot of error message
+5. Provide to developer with:
+   - Diagnostic report
+   - Phone model and Android version
+   - Exact error message
+   - Steps already tried
+
+═══════════════════════════════════════════════════════════════════
+Last Updated: 2026-07-01
+Framework Version: 1.0
+═══════════════════════════════════════════════════════════════════

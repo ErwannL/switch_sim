@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- EDF Brand Colors -->
+    <color name="edf_blue">#003DA5</color>
+    <color name="edf_orange">#FF6600</color>
+
+    <!-- UI States -->
+    <color name="gray_inactive">#E0E0E0</color>
+    <color name="gray_text">#666666</color>
+    <color name="gray_border">#CCCCCC</color>
+
+    <!-- Feedback -->
+    <color name="success_green">#4CAF50</color>
+    <color name="error_red">#F44336</color>
+
+    <!-- Text -->
+    <color name="text_white">#FFFFFF</color>
+    <color name="text_black">#000000</color>
+
+    <!-- System -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

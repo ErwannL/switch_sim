@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône SIM Switcher : carte SIM blanche + puce bleu EDF + double flèche
+     orange EDF (bascule). Tout est dans la zone sûre de l'icône adaptative. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Carte SIM blanche, coin supérieur droit coupé -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,32 L60,32 L70,42 L70,70 A6,6 0 0 1 64,76 L43,76 A6,6 0 0 1 37,70 L37,38 A6,6 0 0 1 43,32 Z" />
+
+    <!-- Puce bleu EDF -->
+    <path
+        android:fillColor="#003DA5"
+        android:pathData="M47,44 L60,44 A3,3 0 0 1 63,47 L63,56 A3,3 0 0 1 60,59 L47,59 A3,3 0 0 1 44,56 L44,47 A3,3 0 0 1 47,44 Z" />
+
+    <!-- Double flèche orange EDF : la bascule -->
+    <path
+        android:fillColor="#FF6600"
+        android:pathData="M31,66 L41,59 L41,63.5 L67,63.5 L67,59 L77,66 L67,73 L67,68.5 L41,68.5 L41,73 Z" />
+</vector>

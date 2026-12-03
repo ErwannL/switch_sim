@@ -1,0 +1,73 @@
+# Gradle
+.gradle/
+build/
+*.gradle~
+*.gradle.bak
+
+# Android Studio
+.idea/
+*.iml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/gradle.xml
+.idea/assetWizardSettings.xml
+.idea/dictionaries
+.idea/libraries
+.idea/caches/
+.idea/modules.xml
+.idea/projectSettingsUpdater.xml
+.idea/uiDesigner.xml
+.idea/vcs.xml
+.idea/inspectionProfiles/profiles_settings.xml
+
+# Android
+**/bin/
+**/gen/
+**/out/
+local.properties
+.DS_Store
+*.swp
+*~
+
+# Build
+*.apk
+*.ap_
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.deb
+*.dsc
+
+# Kotlin
+.kotlinc_artifact_builds/
+
+# Gradle Wrapper
+gradle-wrapper.jar
+gradle-wrapper.properties
+
+# IDE
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Security
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+
+# Local caches / logs
+.gradle_build/
+.claude/
+*.log

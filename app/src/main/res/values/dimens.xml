@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget dimensions -->
+    <dimen name="widget_min_width">250dp</dimen>
+    <dimen name="widget_min_height">40dp</dimen>
+
+    <!-- Spacing -->
+    <dimen name="spacing_xs">2dp</dimen>
+    <dimen name="spacing_sm">4dp</dimen>
+    <dimen name="spacing_md">8dp</dimen>
+    <dimen name="spacing_lg">16dp</dimen>
+
+    <!-- Button dimensions -->
+    <dimen name="button_height">48dp</dimen>
+    <dimen name="button_corner_radius">8dp</dimen>
+    <dimen name="button_stroke_width">1dp</dimen>
+
+    <!-- Text sizes -->
+    <dimen name="text_size_sm">9sp</dimen>
+    <dimen name="text_size_md">11sp</dimen>
+    <dimen name="text_size_lg">14sp</dimen>
+</resources>

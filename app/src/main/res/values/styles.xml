@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SIMSwitcher" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">@color/edf_blue</item>
+        <item name="colorPrimaryDark">@color/edf_blue</item>
+        <item name="colorAccent">@color/edf_orange</item>
+    </style>
+
+    <!-- Widget Button Styles -->
+    <style name="WidgetButton" parent="Widget.AppCompat.Button">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/text_size_sm</item>
+        <item name="android:padding">@dimen/spacing_sm</item>
+        <item name="android:layout_margin">@dimen/spacing_xs</item>
+    </style>
+</resources>
