@@ -1,157 +1,51 @@
-# SIM Switcher Release Build Script
-# Generates keystore and builds signed APK
-
-param(
-    [string]$keystorePass = "edf-simswitcher-2026",
-    [string]$keyAlias = "simswitcher",
-    [string]$dname = "CN=Centrale Nucleaire Bugey, OU=EDF, O=EDF, L=Bugey, ST=Ain, C=FR"
-)
+﻿# SIM Switcher : compilation d'une version signée, prête à installer.
+# Développé avec Orqea par Erwann Laplante
+#
+# Prérequis :
+#   - JDK 17 (Eclipse Adoptium)
+#   - Android SDK (build-tools 36.1.0)
+#   - Fichier « keystore.properties » à la racine (voir keystore.properties.example)
+#
+# Utilisation :
+#   .\build-release.ps1
 
 $ErrorActionPreference = "Stop"
+$root = $PSScriptRoot
+$buildTools = Join-Path $env:LOCALAPPDATA "Android\Sdk\build-tools\36.1.0"
+$jdk = "C:\Program Files\Eclipse Adoptium\jdk-17.0.18.8-hotspot"
 
-Write-Host "================================================" -ForegroundColor Cyan
-Write-Host "SIM Switcher - Release Build Script" -ForegroundColor Cyan
-Write-Host "================================================" -ForegroundColor Cyan
-Write-Host ""
+if (-not (Test-Path (Join-Path $root "keystore.properties"))) {
+    throw "keystore.properties introuvable. Copie keystore.properties.example et remplis-le."
+}
+if (Test-Path $jdk) { $env:JAVA_HOME = $jdk }
 
-# Step 1: Verify environment
-Write-Host "[1/4] Verifying environment..." -ForegroundColor Yellow
-
-# Check Java
+# 1. Tests unitaires + APK signé (v2 + v3, requis par Android pour targetSdk 34)
+Push-Location $root
 try {
-    $javaVersion = java -version 2>&1 | Select-Object -First 1
-    Write-Host "✅ Java found: $javaVersion" -ForegroundColor Green
-} catch {
-    Write-Host "❌ Java not found. Please install Java 11+" -ForegroundColor Red
-    exit 1
+    & .\gradlew.bat clean testDebugUnitTest assembleRelease --console=plain
+    if ($LASTEXITCODE -ne 0) { throw "La compilation a échoué." }
+} finally {
+    Pop-Location
 }
 
-# Check Gradle
-if (Test-Path "gradlew.bat") {
-    Write-Host "✅ Gradle wrapper found" -ForegroundColor Green
-} else {
-    Write-Host "❌ Gradle wrapper not found" -ForegroundColor Red
-    exit 1
+# 2. Lecture de la version
+$gradle = Get-Content (Join-Path $root "app\build.gradle.kts") -Raw
+if ($gradle -notmatch 'versionName\s*=\s*"(\d+)\.(\d+)') { throw "versionName introuvable." }
+$version = "$($Matches[1]).$($Matches[2])"
+
+# 3. Vérification de la signature
+$apk = Join-Path $root "app\build\outputs\apk\release\app-release.apk"
+$verify = (& (Join-Path $buildTools "apksigner.bat") verify --verbose $apk) -join "`n"
+if ($LASTEXITCODE -ne 0 -or ($verify -notmatch "v2 scheme \(APK Signature Scheme v2\): true")) {
+    throw "Signature invalide : l'APK ne s'installerait pas."
 }
 
-Write-Host ""
+# 4. Copie et archive versionnées
+$outApk = Join-Path $root "SimSwitch-v$version.apk"
+$outZip = Join-Path $root "SimSwitch-v$version.zip"
+if (Test-Path $outApk) { throw "SimSwitch-v$version.apk existe déjà : incrémente la version (règle : jamais deux fois le même numéro)." }
+Copy-Item $apk $outApk
+Compress-Archive -Path $outApk, (Join-Path $root "analyse_apk.ps1") -DestinationPath $outZip
 
-# Step 2: Generate Keystore
-Write-Host "[2/4] Generating EDF Keystore..." -ForegroundColor Yellow
-
-$keystorePath = Join-Path $PSScriptRoot "edf-simswitcher.keystore"
-
-if (Test-Path $keystorePath) {
-    Write-Host "⚠️  Keystore already exists: $keystorePath" -ForegroundColor Yellow
-    $response = Read-Host "Overwrite? (yes/no)"
-    if ($response -ne "yes") {
-        Write-Host "Skipping keystore generation" -ForegroundColor Yellow
-    } else {
-        Remove-Item $keystorePath -Force
-        Write-Host "Generating new keystore..." -ForegroundColor Yellow
-        keytool -genkey -v -keystore $keystorePath `
-            -keyalg RSA -keysize 2048 -validity 10000 `
-            -alias $keyAlias `
-            -keypass $keystorePass `
-            -storepass $keystorePass `
-            -dname $dname
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host "✅ Keystore generated: $keystorePath" -ForegroundColor Green
-        } else {
-            Write-Host "❌ Failed to generate keystore" -ForegroundColor Red
-            exit 1
-        }
-    }
-} else {
-    Write-Host "Generating keystore: $keystorePath" -ForegroundColor Cyan
-    keytool -genkey -v -keystore $keystorePath `
-        -keyalg RSA -keysize 2048 -validity 10000 `
-        -alias $keyAlias `
-        -keypass $keystorePass `
-        -storepass $keystorePass `
-        -dname $dname
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "✅ Keystore generated successfully" -ForegroundColor Green
-    } else {
-        Write-Host "❌ Failed to generate keystore" -ForegroundColor Red
-        exit 1
-    }
-}
-
-Write-Host ""
-
-# Step 3: Create signing.properties
-Write-Host "[3/4] Creating signing configuration..." -ForegroundColor Yellow
-
-$signingPropsPath = Join-Path $PSScriptRoot "app\signing.properties"
-$signingPropsContent = @"
-storeFile=$keystorePath
-storePassword=$keystorePass
-keyAlias=$keyAlias
-keyPassword=$keystorePass
-"@
-
-if (-not (Test-Path (Split-Path $signingPropsPath))) {
-    New-Item -ItemType Directory (Split-Path $signingPropsPath) -Force | Out-Null
-}
-
-$signingPropsContent | Out-File -FilePath $signingPropsPath -Encoding UTF8 -Force
-Write-Host "✅ Signing configuration created: $signingPropsPath" -ForegroundColor Green
-
-Write-Host ""
-
-# Step 4: Build Release APK
-Write-Host "[4/4] Building release APK..." -ForegroundColor Yellow
-
-$buildCmd = ".\gradlew.bat assembleRelease"
-Write-Host "Running: $buildCmd" -ForegroundColor Cyan
-
-& .\gradlew.bat assembleRelease
-
-if ($LASTEXITCODE -eq 0) {
-    Write-Host ""
-    Write-Host "✅ BUILD SUCCESSFUL!" -ForegroundColor Green
-
-    $apkPath = Join-Path $PSScriptRoot "app\build\outputs\apk\release\app-release.apk"
-    if (Test-Path $apkPath) {
-        $apkSize = [math]::Round((Get-Item $apkPath).Length / 1MB, 2)
-        Write-Host ""
-        Write-Host "================================================" -ForegroundColor Green
-        Write-Host "APK Generated Successfully" -ForegroundColor Green
-        Write-Host "================================================" -ForegroundColor Green
-        Write-Host "Path:     $apkPath" -ForegroundColor Cyan
-        Write-Host "Size:     $apkSize MB" -ForegroundColor Cyan
-        Write-Host ""
-
-        # Verify signature
-        Write-Host "Verifying signature..." -ForegroundColor Yellow
-        $signerPath = "C:\Program Files\Android\Android Studio\jre\bin\jarsigner.exe"
-        if (Test-Path $signerPath) {
-            & $signerPath -verify -verbose -certs $apkPath 2>&1 | Select-Object -Last 5
-            Write-Host "✅ Signature verified" -ForegroundColor Green
-        } else {
-            Write-Host "⚠️  jarsigner not found in default path" -ForegroundColor Yellow
-            Write-Host "Manual verification: jarsigner -verify -verbose -certs $apkPath" -ForegroundColor Yellow
-        }
-
-        Write-Host ""
-        Write-Host "Next steps:" -ForegroundColor Cyan
-        Write-Host "1. Test APK on multiple devices"
-        Write-Host "2. Run test suite: .\gradlew.bat test"
-        Write-Host "3. Review BUILD_AND_SIGN.md for distribution"
-        Write-Host "4. Distribute via EDF Package Manager" -ForegroundColor Cyan
-    } else {
-        Write-Host "❌ APK not found at expected path" -ForegroundColor Red
-        exit 1
-    }
-} else {
-    Write-Host ""
-    Write-Host "❌ BUILD FAILED" -ForegroundColor Red
-    Write-Host "Check the error messages above" -ForegroundColor Red
-    exit 1
-}
-
-Write-Host ""
-Write-Host "================================================" -ForegroundColor Green
-Write-Host "Release Build Complete" -ForegroundColor Green
-Write-Host "================================================" -ForegroundColor Green
+Write-Host "OK : $outApk"
+Write-Host "OK : $outZip"

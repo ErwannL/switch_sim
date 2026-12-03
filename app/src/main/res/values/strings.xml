@@ -1,24 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SIM Switcher</string>
-    <string name="app_widget_label">SIM Switcher Widget</string>
-    <string name="accessibility_service_label">SIM Switcher Accessibility Service</string>
+    <string name="app_widget_label">SIM Switcher : bascule de SIM en un clic</string>
+    <string name="credit">Développé avec Orqea par Erwann Laplante</string>
 
-    <!-- Widget -->
-    <string name="widget_personal">Personnel</string>
-    <string name="widget_dual">Dual</string>
-    <string name="widget_professional">Professionnel</string>
-
-    <!-- Messages -->
-    <string name="msg_personal_activated">Mode Personnel activé</string>
-    <string name="msg_dual_activated">Mode Dual activé</string>
-    <string name="msg_professional_activated">Mode Professionnel activé</string>
-
-    <!-- Errors -->
-    <string name="err_accessibility_disabled">Accessibilité désactivée. Veuillez l\'activer dans Paramètres > Accessibilité > SimSwitcher</string>
-    <string name="err_settings_not_available">Les paramètres ne sont pas disponibles</string>
-    <string name="err_single_sim_phone">Téléphone avec une seule SIM détectée</string>
-
-    <!-- Accessibility Service -->
-    <string name="accessibility_service_description">Service d\'accessibilité pour SIM Switcher - permet d\'automatiser les changements de SIM</string>
+    <!-- Service d'accessibilité -->
+    <string name="accessibility_service_description">Permet à SIM Switcher d\'activer ou de couper automatiquement la SIM 1 ou la SIM 2 dans le gestionnaire de cartes SIM, uniquement après un appui sur le widget. Le service ne lit que l\'écran des cartes SIM, ne collecte aucune donnée et ne communique avec aucun serveur.</string>
 </resources>

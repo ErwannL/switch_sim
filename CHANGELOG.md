@@ -2,6 +2,40 @@
 
 Toutes les modifications et versions du projet SIM Switcher.
 
+## [3.7.0] - 2026-12-03
+
+Développé avec Orqea par Erwann Laplante.
+
+### Sécurité
+- Le receiver du widget n'est plus exporté : aucune autre application ne peut déclencher une bascule de SIM.
+- L'ordre interne envoyé au service d'accessibilité est protégé sur toutes les versions d'Android (avant : seulement Android 13 et plus).
+- Les modes reçus sont validés par leur nom ; toute valeur inconnue est ignorée.
+- Détection exacte de notre service d'accessibilité (paquet et classe), et non plus par simple inclusion de texte.
+- Le mot de passe de signature n'est plus écrit dans le code : il est lu depuis `keystore.properties` (ignoré par Git).
+- La capture de calibration est enregistrée dans le stockage interne privé ; la sauvegarde automatique Android est désactivée.
+- Les identifiants de carte SIM (ICCID) ne sont plus lus.
+
+### Fiabilité
+- Le mode manuel fonctionne enfin : un clic de l'utilisateur arrête l'auto. L'ancien signal (début de toucher) n'était envoyé qu'avec TalkBack actif.
+- Suppression du repli « interrupteurs au hasard » qui pouvait couper les données mobiles au lieu d'une SIM.
+- Un interrupteur n'est retenu que s'il est le seul de sa ligne ; correspondance exacte des libellés « SIM 1 » et « SIM 2 », plus le nom de la SIM s'il est unique.
+- Si l'interrupteur d'une SIM est introuvable, l'auto rend la main au lieu d'annoncer à tort « SIM réglée ».
+- Un bouton de confirmation n'est cliqué que juste après un clic de l'auto.
+- Pause de 1,5 s après chaque clic : l'auto ne reclique plus un interrupteur qui n'a pas encore changé d'état.
+- Arrêt garanti au bout de 15 s, même sans nouvel événement, et disjoncteur si l'écran change plus de 8 fois en 3 s.
+- Refus clair des bascules impossibles (déjà dans ce mode, ou SIM 1 vers SIM 2 sans passer par « Bureau »).
+
+### Widget
+- Les noms et couleurs suivent le vrai emplacement de la SIM (avant : inversés quand seule la SIM 2 était active).
+- Le widget se met à jour après chaque bascule.
+- Suppression de la double mise à jour à chaque rafraîchissement.
+
+### Projet
+- Tests unitaires de la logique de bascule (5 tests) ; suppression des anciens tests qui ne compilaient plus.
+- Suppression du code mort (NotificationHelper, OemDetector).
+- Règles ProGuard corrigées pour le bon paquet ; la version affichée vient de la configuration de build.
+- `build-release.ps1` réécrit : tests, APK signé v2 + v3 avec le keystore d'origine, vérification de la signature.
+
 ## [1.0.0] - 2026-06-30
 
 ### ✅ Ajouté

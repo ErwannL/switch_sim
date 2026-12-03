@@ -1,160 +1,88 @@
-# SIM Switcher - EDF APK Widget
+# SIM Switcher
 
-Une application Android permettant de switcher rapidement entre les modes SIM Personnel, Dual et Professionnel pour les employés d'EDF du CNPE du Bugey.
+**Développé avec Orqea par Erwann Laplante**
 
-## 📋 Spécifications
+Application Android avec un widget qui active ou coupe la SIM 1 ou la SIM 2 d'un téléphone double SIM. Un appui suffit : le service d'accessibilité ouvre le gestionnaire de cartes SIM et actionne le bon interrupteur à ta place.
 
-- **Package Name**: `com.edf.simswitcher`
-- **Min SDK**: 26 (Android 8.0 Oreo)
-- **Target SDK**: 34+ (Android 14+)
-- **Version**: 1.0.0
+| Bouton du widget | SIM 1 | SIM 2 |
+|---|---|---|
+| Hors site | activée | coupée |
+| Bureau | activée | activée |
+| Zone sûre | coupée | activée |
 
-## 🎯 Fonctionnalités
+Le widget n'affiche que les choix possibles. Pour aller de « Hors site » à « Zone sûre », il faut passer par « Bureau » : Android refuse de couper la dernière SIM active.
 
-### Widget Android
-- Widget 3-boutons (Personnel/Dual/Professionnel)
-- Détection automatique des SIM et de leur mode actuel
-- Indicateur visuel du mode actif
-- Branding couleurs EDF (bleu #003DA5, orange #FF6600)
+## Caractéristiques
 
-### Logique de Switching
-- Utilise l'Accessibility Service pour naviguer dans Settings
-- Compatible multi-OEM (Samsung, Xiaomi, Google Pixel, OnePlus, Oppo, Huawei)
-- Feedback utilisateur: Toast, notifications, son de confirmation
+- **Paquet** : `com.test.simswitch`
+- **Version** : 3.7.0 (versionCode 27)
+- **Android** : 8.0 minimum (API 26), cible Android 14 (API 34)
+- **Permission** : `READ_PHONE_STATE` uniquement (lire l'état des SIM)
+- **Réseau** : aucun. L'application ne communique avec aucun serveur.
 
-### Gestion des Erreurs
-- Détection de l'Accessibility Service (notification si désactivé)
-- Gestion des téléphones monoSIM
-- Timeouts et fallbacks génériques
+## Installation sur le téléphone
 
-## 📁 Structure du Projet
+1. Installe `SimSwitch-v3.7.apk` (elle se met à jour par-dessus l'ancienne version, sans rien perdre).
+2. Ouvre l'application et autorise l'accès aux SIM.
+3. Active le service : Paramètres → Accessibilité → Applications installées → SIM Switcher.
+   Sur Samsung, si l'interrupteur est grisé : Paramètres → Applications → SIM Switcher → menu ⋮ → « Autoriser les paramètres restreints ».
+4. Ajoute le widget sur l'écran d'accueil (appui long → Widgets → SIM Switcher).
 
-```
-SIMSwitcher/
-├── app/
-│   ├── src/main/
-│   │   ├── java/com/edf/simswitcher/
-│   │   │   ├── manager/
-│   │   │   │   └── SimManager.kt          # Gestion des SIM
-│   │   │   ├── service/
-│   │   │   │   ├── SimSwitchService.kt    # Orchestration
-│   │   │   │   └── SimAccessibilityService.kt  # Automatisation UI
-│   │   │   ├── widget/
-│   │   │   │   └── SimWidgetProvider.kt   # Widget UI
-│   │   │   ├── receiver/
-│   │   │   │   └── SimSwitchBroadcastReceiver.kt
-│   │   │   └── util/
-│   │   │       ├── Constants.kt
-│   │   │       ├── OemDetector.kt
-│   │   │       └── NotificationHelper.kt
-│   │   ├── res/
-│   │   │   ├── layout/
-│   │   │   ├── drawable/
-│   │   │   ├── values/
-│   │   │   └── xml/
-│   │   └── AndroidManifest.xml
-│   └── build.gradle.kts
-├── build.gradle.kts
-├── settings.gradle.kts
-└── README.md
-```
+## Sécurité et fiabilité
 
-## 🚀 Build & Déploiement
+- **Personne d'autre ne peut déclencher une bascule** : le receiver du widget n'est pas exporté, et l'ordre interne envoyé au service est protégé sur toutes les versions d'Android.
+- **Aucun clic au hasard** : l'auto ne touche que l'interrupteur de la ligne « SIM 1 » ou « SIM 2 ». Si une ligne est introuvable ou ambiguë, il rend la main au lieu de deviner.
+- **Jamais de blocage** :
+  - 4 clics au maximum ;
+  - arrêt automatique après 15 secondes ;
+  - disjoncteur si l'écran change trop vite ;
+  - passage en mode manuel dès que tu cliques toi-même.
+- **Confirmations maîtrisées** : un bouton « OK » n'est cliqué que juste après un clic de l'auto.
+- **Données privées** :
+  - la capture de calibration reste dans le stockage interne de l'application ;
+  - la sauvegarde automatique Android est désactivée ;
+  - aucun identifiant de carte SIM n'est lu.
+- **Aucun secret dans le code** : le mot de passe de signature est lu depuis `keystore.properties`, un fichier local jamais envoyé sur GitHub.
 
-### Prérequis
-- Android Studio 2023.1+
-- JDK 11+
-- Android SDK 34
+## Compiler
 
-### Build Debug
-```bash
-./gradlew assembleDebug
+Prérequis :
+- JDK 17 ;
+- Android SDK (build-tools 36.1.0) ;
+- `keystore.properties`, à créer en copiant `keystore.properties.example` ;
+- le keystore d'origine (`edf.keystore`). Ne le change jamais : avec un autre keystore, les mises à jour ne s'installeraient plus.
+
+Pour tout lancer d'un coup :
+
+```powershell
+.\build-release.ps1
 ```
 
-### Build Release
-```bash
-./gradlew assembleRelease
+Le script :
+1. lance les tests unitaires ;
+2. compile l'APK signé (v2 + v3) ;
+3. vérifie la signature ;
+4. produit `SimSwitch-vX.Y.apk` et `SimSwitch-vX.Y.zip`.
+
+Les tests seuls :
+
+```powershell
+.\gradlew.bat testDebugUnitTest
 ```
 
-L'APK sortie se trouve dans: `app/build/outputs/apk/release/app-release.apk`
+## Structure
 
-### Signature
-L'APK doit être signée avec un keystore EDF:
-```bash
-keytool -genkey -v -keystore edf-simswitcher.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias simswitcher
 ```
-
-## ⚙️ Configuration
-
-### Permissions Requises
-- `READ_PHONE_STATE`: Lire les informations des SIM
-- `CHANGE_NETWORK_STATE`: Changer le mode des SIM
-- `BIND_ACCESSIBILITY_SERVICE`: Accessibilité (user-granted)
-- `POST_NOTIFICATIONS`: Notifications
-
-### Activation Accessibilité (Utilisateur)
-1. Paramètres > Accessibilité
-2. Chercher "SIM Switcher"
-3. Activer le service
-
-## 🧪 Tests
-
-### Configuration Émulateur
-- Créer un AVD avec API 26+ et support Dual SIM
-- Ajouter à `~/.android/emulator-user-dir/avd/{nom}.avd/config.ini`:
+app/src/main/java/com/test/simswitch/
+├── MainActivity.kt                    État, diagnostic, noms et couleurs des SIM
+├── manager/SwitchLogic.kt             Règles de bascule (testées)
+├── manager/SimManager.kt              Lecture de l'état des SIM
+├── receiver/SimSwitchBroadcastReceiver.kt   Clics du widget et garde-fous
+├── service/SimAccessibilityService.kt       Bascule automatique
+├── widget/SimWidgetProvider.kt        Widget
+└── util/                              Accessibilité, constantes, personnalisation
 ```
-hw.dualSimCard=yes
-```
-
-### Points de Test
-- [ ] Détection des SIM
-- [ ] Changement Personnel → Dual → Pro
-- [ ] Feedback utilisateur (toast/notif/son)
-- [ ] Gestion des erreurs
-- [ ] Compatibilité multi-OEM
-
-## 📦 Distribution
-
-### Installation Interne EDF
-1. Signer l'APK avec le keystore EDF
-2. Distribuer via package manager interne
-3. Fournir guide d'activation Accessibilité
-
-### Via Google Play (Non recommandé)
-- Données sensibles du téléphone
-- Accessibilité Service restreint par Google Play
-
-## 🔐 Sécurité
-
-- Pas de stockage de données sensibles
-- Aucune transmission réseau
-- Permissions minimales requises
-- Code minifié en release (ProGuard)
-
-## 📝 Notes Importantes
-
-1. **Accessibilité obligatoire**: Protection Android native
-2. **Multi-OEM**: Code adaptable pour nouveaux OEM
-3. **Stabilité prioritaire**: Fonctionnalités > Complexité
-4. **Logs détaillés**: Pour debug sur le terrain
-
-## 🔧 Améliorations Futures (Phase 2)
-
-- [ ] Geofencing auto-switch
-- [ ] Planification horaire
-- [ ] Historique de changements
-- [ ] App companion avancée
-- [ ] Intégration MDM
-
-## 📞 Support
-
-Pour questions ou problèmes:
-- Contacter l'équipe EDF
-- Inclure logs (`adb logcat`)
-- Détail du téléphone (`Settings > About`)
 
 ---
 
-**Version**: 1.0.0  
-**Date**: Juin 2026  
-**Auteur**: EDF - CNPE du Bugey
+Développé avec Orqea par Erwann Laplante.

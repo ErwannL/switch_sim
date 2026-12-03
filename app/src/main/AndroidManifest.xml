@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
     <application
+        android:allowBackup="false"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -28,12 +29,14 @@
                 android:resource="@xml/sim_widget_provider_info" />
         </receiver>
 
-        <!-- PAS d'intent-filter : le widget l'appelle par composant explicite.
-             Un intent-filter sur SWITCH_SIM faisait que le receiver se
-             re-déclenchait lui-même en boucle infinie (blocages v2.1-v2.4). -->
+        <!-- NON exporté et SANS intent-filter : seul le widget de l'app
+             (PendingIntent explicite) peut le déclencher. Aucune autre
+             application ne peut lancer une bascule de SIM.
+             Un intent-filter sur SWITCH_SIM faisait aussi se re-déclencher
+             le receiver en boucle infinie (blocages v2.1 à v2.4). -->
         <receiver
             android:name=".receiver.SimSwitchBroadcastReceiver"
-            android:exported="true" />
+            android:exported="false" />
 
         <service
             android:name=".service.SimAccessibilityService"

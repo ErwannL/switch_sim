@@ -1,7 +1,7 @@
 # Proguard rules for SIM Switcher
 
 # Keep all classes in our package
--keep class com.edf.simswitcher.** { *; }
+-keep class com.test.simswitch.** { *; }
 
 # Keep Kotlin metadata
 -keepclassmembers class **$WhenMappings {
@@ -36,7 +36,6 @@
 # Keep widget classes
 -keep class * extends android.appwidget.AppWidgetProvider
 -keep class * extends android.accessibilityservice.AccessibilityService
--keep class * extends android.app.IntentService
 -keep class * extends android.content.BroadcastReceiver
 
 # Don't warn about missing classes

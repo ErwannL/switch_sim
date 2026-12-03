@@ -1,8 +1,6 @@
 package com.test.simswitch
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -23,7 +21,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.test.simswitch.manager.SimDetail
 import com.test.simswitch.manager.SimManager
+import com.test.simswitch.util.AccessibilityCheck
 import com.test.simswitch.util.ColorPalette
+import com.test.simswitch.util.Constants
 import com.test.simswitch.util.SimPrefs
 import com.test.simswitch.widget.SimWidgetProvider
 import java.io.File
@@ -35,7 +35,7 @@ import java.io.File
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val VERSION = "3.6"
+        private const val VERSION = BuildConfig.VERSION_NAME
         private val BLUE = Color.parseColor("#003DA5")
         private val ORANGE = Color.parseColor("#FF6600")
         private val BG = Color.parseColor("#F2F4F8")
@@ -49,7 +49,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         requestPhonePermissionIfNeeded()
-        buildUi()
+        // L'interface est construite dans onResume (appelé juste après).
     }
 
     override fun onResume() {
@@ -107,12 +107,7 @@ class MainActivity : AppCompatActivity() {
             gate.addView(actionButton("① Ouvrir Accessibilité") {
                 try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
             })
-            gate.addView(actionButton("② Si le bouton est grisé : réglages de l'app") {
-                try {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:$packageName")))
-                } catch (_: Exception) {}
-            })
+            gate.addView(actionButton("② Si le bouton est grisé : réglages de l'app") { openAppSettings() })
             gate.addView(TextView(this).apply {
                 text = "Astuce Samsung : si l'interrupteur d'accessibilité est grisé (« Paramètre restreint »), va dans les réglages de l'app → menu ⋮ → « Autoriser les paramètres restreints », puis reviens l'activer."
                 textSize = 12f; setTextColor(Color.parseColor("#FFE0DC")); setPadding(0, dp(8), 0, 0)
@@ -127,7 +122,10 @@ class MainActivity : AppCompatActivity() {
         val status = card(Color.WHITE)
         status.addView(sectionTitle("ÉTAT"))
         status.addView(statusRow("Permission SIM", if (permOk) "Accordée" else "Requise", permOk))
-        if (!permOk) status.addView(actionButton("Autoriser l'accès SIM") { requestPhonePermissionIfNeeded(force = true) })
+        if (!permOk) {
+            status.addView(actionButton("Autoriser l'accès aux SIM") { requestPhonePermissionIfNeeded(force = true) })
+            status.addView(actionButton("Refusé par erreur ? Ouvrir les réglages de l'app") { openAppSettings() })
+        }
 
         var sims: List<SimDetail> = emptyList()
         if (permOk) {
@@ -164,8 +162,8 @@ class MainActivity : AppCompatActivity() {
             if (sims.isEmpty()) {
                 simCard.addView(hint("Aucune SIM détectée. Insère une SIM et rouvre l'app."))
             } else {
-                sims.forEachIndexed { i, sim ->
-                    simCard.addView(simRow(sim, defaultColorIndex(i)))
+                sims.forEach { sim ->
+                    simCard.addView(simRow(sim, defaultColorIndex(sim.simSlot)))
                 }
                 simCard.addView(hint("Le nom et la couleur s'appliquent au widget."))
             }
@@ -177,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         if (capture != null && capture.exists()) {
             val calib = card(Color.WHITE)
             calib.addView(sectionTitle("CALIBRATION"))
-            calib.addView(hint("Une capture de l'écran SIM a été enregistrée (la dernière bascule n'a pas trouvé les interrupteurs). Envoie-la au développeur pour un ciblage exact."))
+            calib.addView(hint("Une capture de l'écran SIM a été enregistrée lors de la dernière bascule. Si l'auto n'a pas trouvé les interrupteurs, envoie-la au développeur pour un ciblage exact."))
             calib.addView(actionButton("Voir la capture") { showCapture(capture) })
             root.addView(calib)
         }
@@ -197,15 +195,16 @@ class MainActivity : AppCompatActivity() {
         val safety = card(Color.WHITE)
         safety.addView(sectionTitle("SÉCURITÉ ANTI-BLOCAGE"))
         safety.addView(hint(
-            "•  Ne touche que les interrupteurs à changer\n" +
-            "•  Gère la confirmation puis ferme\n" +
-            "•  Toucher l'écran → mode manuel\n" +
-            "•  Budget de clics borné + arrêt après 15 s"
+            "•  Ne touche que l'interrupteur de la bonne ligne SIM\n" +
+            "•  Au moindre doute, il te rend la main\n" +
+            "•  Si tu cliques toi-même → mode manuel\n" +
+            "•  4 clics au maximum, arrêt automatique après 15 s\n" +
+            "•  Aucune autre application ne peut déclencher une bascule"
         ))
         root.addView(safety)
 
         root.addView(TextView(this).apply {
-            text = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n$packageName · v$VERSION"
+            text = "${Constants.CREDIT}\n${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n$packageName · v$VERSION"
             textSize = 11f; setTextColor(TEXT_GRAY); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0)
         })
 
@@ -391,8 +390,7 @@ class MainActivity : AppCompatActivity() {
     private fun defaultColorIndex(slotIndex: Int): Int = slotIndex % ColorPalette.swatches.size
 
     private fun captureFile(): File? {
-        val dir = getExternalFilesDir(null) ?: filesDir
-        return File(dir, "last_sim_tree.txt")
+        return File(filesDir, Constants.CAPTURE_FILE)
     }
 
     private fun hasPhonePermission(): Boolean = ContextCompat.checkSelfPermission(
@@ -405,33 +403,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun isAccessibilityEnabled(): Boolean {
-        try {
-            val am = getSystemService(ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
-            val services = am.getEnabledAccessibilityServiceList(
-                android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK
-            )
-            for (s in services) {
-                val id = s.id ?: continue
-                if (id.contains(packageName) && id.contains("SimAccessibilityService")) return true
-            }
-        } catch (_: Exception) {}
-        val enabled = Settings.Secure.getString(
-            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        return enabled.contains(packageName) && enabled.contains("SimAccessibilityService")
-    }
+    private fun isAccessibilityEnabled(): Boolean = AccessibilityCheck.isServiceEnabled(this)
 
-    private fun refreshWidgets() {
+    private fun refreshWidgets() = SimWidgetProvider.refreshAll(this)
+
+    private fun openAppSettings() {
         try {
-            val mgr = AppWidgetManager.getInstance(this)
-            val ids = mgr.getAppWidgetIds(ComponentName(this, SimWidgetProvider::class.java))
-            if (ids.isNotEmpty()) {
-                sendBroadcast(Intent(this, SimWidgetProvider::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                })
-            }
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:$packageName")))
         } catch (_: Exception) {}
     }
 }
