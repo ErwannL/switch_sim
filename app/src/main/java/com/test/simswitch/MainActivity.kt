@@ -25,7 +25,13 @@ import com.test.simswitch.util.AccessibilityCheck
 import com.test.simswitch.util.ColorPalette
 import com.test.simswitch.util.Constants
 import com.test.simswitch.util.SimPrefs
+import com.test.simswitch.update.ReleaseInfo
+import com.test.simswitch.update.UpdateChecker
 import com.test.simswitch.widget.SimWidgetProvider
+import androidx.core.content.FileProvider
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 
 /**
@@ -33,6 +39,19 @@ import java.io.File
  * UI 100% programmatique -> compatible tout Android.
  */
 class MainActivity : AppCompatActivity() {
+
+    // État de la mise à jour (conservé entre deux reconstructions de l'UI).
+    private sealed class UpdState {
+        object Idle : UpdState()
+        object Checking : UpdState()
+        data class UpToDate(val latest: String) : UpdState()
+        data class Available(val info: ReleaseInfo) : UpdState()
+        data class Downloading(val percent: Int) : UpdState()
+        data class Error(val msg: String) : UpdState()
+    }
+    private var updState: UpdState = UpdState.Idle
+    private var updCard: LinearLayout? = null
+    private val main = Handler(Looper.getMainLooper())
 
     companion object {
         private const val VERSION = BuildConfig.VERSION_NAME
@@ -191,6 +210,12 @@ class MainActivity : AppCompatActivity() {
         ))
         root.addView(widgetCard)
 
+        // ===== Mise à jour =====
+        val upd = card(Color.WHITE)
+        updCard = upd
+        renderUpdateCard(upd)
+        root.addView(upd)
+
         // ===== Sécurité =====
         val safety = card(Color.WHITE)
         safety.addView(sectionTitle("SÉCURITÉ ANTI-BLOCAGE"))
@@ -209,6 +234,103 @@ class MainActivity : AppCompatActivity() {
         })
 
         setContentView(scroll)
+    }
+
+    // ---- Mise à jour depuis GitHub ----
+    private fun renderUpdateCard(c: LinearLayout) {
+        c.removeAllViews()
+        c.addView(sectionTitle("MISE À JOUR"))
+        c.addView(statusRow("Version installée", "v$VERSION", true))
+        when (val st = updState) {
+            UpdState.Idle -> c.addView(actionButton("Vérifier les mises à jour") { checkForUpdate() })
+            UpdState.Checking -> c.addView(hint("Vérification sur GitHub…"))
+            is UpdState.UpToDate -> {
+                c.addView(statusRow("Dernière version", "v${st.latest}", true))
+                c.addView(hint("✅ L'application est à jour."))
+                c.addView(actionButton("Vérifier à nouveau") { checkForUpdate() })
+            }
+            is UpdState.Available -> {
+                c.addView(statusRow("Nouvelle version", "v${st.info.version}", false))
+                c.addView(actionButton("Mettre à jour vers v${st.info.version}") { startUpdate(st.info) })
+            }
+            is UpdState.Downloading -> c.addView(hint(
+                if (st.percent >= 0) "Téléchargement… ${st.percent} %" else "Téléchargement…"))
+            is UpdState.Error -> {
+                c.addView(hint("❌ ${st.msg}"))
+                c.addView(actionButton("Réessayer") { checkForUpdate() })
+            }
+        }
+    }
+
+    private fun setUpdState(s: UpdState) = main.post {
+        updState = s
+        updCard?.let { renderUpdateCard(it) }
+    }
+
+    private fun checkForUpdate() {
+        setUpdState(UpdState.Checking)
+        Thread {
+            try {
+                val info = UpdateChecker.fetchLatest()
+                setUpdState(
+                    if (UpdateChecker.compareVersions(info.version, VERSION) > 0) UpdState.Available(info)
+                    else UpdState.UpToDate(info.version)
+                )
+            } catch (e: Exception) {
+                setUpdState(UpdState.Error("Impossible de vérifier (connexion internet ?)"))
+            }
+        }.start()
+    }
+
+    private fun startUpdate(info: ReleaseInfo) {
+        val url = info.apkUrl
+        if (url == null) { openUrl(info.pageUrl); return }
+        // Android 8+ : l'utilisateur doit autoriser l'installation depuis cette app.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(this)
+                .setTitle("Autorisation requise")
+                .setMessage("Autorise « SIM Switcher » à installer des applications, puis reviens et appuie à nouveau sur « Mettre à jour ».")
+                .setPositiveButton("Ouvrir les réglages") { _, _ ->
+                    try {
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName")))
+                    } catch (_: Exception) { openAppSettings() }
+                }
+                .setNegativeButton("Annuler", null)
+                .show()
+            return
+        }
+        setUpdState(UpdState.Downloading(0))
+        val dest = File(File(cacheDir, "updates"), "SimSwitch-update.apk")
+        Thread {
+            try {
+                if (dest.exists()) dest.delete()
+                UpdateChecker.download(url, dest) { p -> setUpdState(UpdState.Downloading(p)) }
+                main.post {
+                    updState = UpdState.Available(info)
+                    updCard?.let { renderUpdateCard(it) }
+                    installApk(dest)
+                }
+            } catch (e: Exception) {
+                setUpdState(UpdState.Error("Téléchargement échoué : ${e.message ?: "erreur inconnue"}"))
+            }
+        }.start()
+    }
+
+    private fun installApk(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (e: Exception) {
+            setUpdState(UpdState.Error("Installation impossible : ${e.message ?: "erreur inconnue"}"))
+        }
+    }
+
+    private fun openUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
     }
 
     // ---- Ligne SIM personnalisable ----

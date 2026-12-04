@@ -2,6 +2,13 @@
 
 Toutes les modifications et versions du projet SIM Switcher.
 
+## [3.8.0] - 2026-12-04
+
+### Nouveau
+- Carte « Mise à jour » dans l'app : bouton « Vérifier les mises à jour » qui interroge la dernière release GitHub.
+- Si une version plus récente existe, bouton « Mettre à jour » : téléchargement de l'APK puis ouverture de l'installateur Android.
+- Si l'app est déjà à jour, elle l'indique (pas de bouton de mise à jour).
+
 ## [3.7.0] - 2026-12-03
 
 Développé avec Orqea par Erwann Laplante.
